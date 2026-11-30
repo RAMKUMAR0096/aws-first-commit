@@ -163,7 +163,7 @@ ${jobDescriptionText}
     ],
   };
 
-  const CANDIDATE_MODELS = ["gemini-2.0-flash", "gemini-1.5-flash", "gemini-1.5-pro"];
+  const CANDIDATE_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest", "gemini-2.5-pro"];
   let lastError: any = null;
 
   for (const modelName of CANDIDATE_MODELS) {
