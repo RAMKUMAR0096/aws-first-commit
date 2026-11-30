@@ -1,9 +1,16 @@
 import "./lib/clerk-env";
 import { clerkMiddleware } from "@clerk/nextjs/server";
 
+const secretKey =
+  process.env.CLERK_SECRET_KEY ||
+  "sk_test_mPkh9FJkAhTBuCMFisNFymJ1vYxxjquPABsFzINFuY";
+const publishableKey =
+  process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ||
+  "pk_test_aWRlYWwtbGFiLTk3MTguY2xlcmsuYWNjb3VudHMuZGV2JA";
+
 export default clerkMiddleware({
-  secretKey: process.env.CLERK_SECRET_KEY,
-  publishableKey: process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
+  secretKey,
+  publishableKey,
 });
 
 export const config = {
