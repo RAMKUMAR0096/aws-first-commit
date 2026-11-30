@@ -8,7 +8,7 @@ export async function analyzeResumeWithGemini(
   const apiKey = process.env.GEMINI_API_KEY;
 
   if (!apiKey || apiKey.trim() === "" || apiKey === "your_gemini_api_key_here") {
-    console.log("ℹ️ GEMINI_API_KEY missing or placeholder. Using high-fidelity fallback analysis.");
+    console.log("GEMINI_API_KEY missing or placeholder. Using high-fidelity fallback analysis.");
     return MOCK_ANALYSIS_RESULT;
   }
 
@@ -169,7 +169,7 @@ ${jobDescriptionText}
   for (const modelName of CANDIDATE_MODELS) {
     for (let attempt = 1; attempt <= 2; attempt++) {
       try {
-        console.log(`🤖 Requesting Gemini API with model '${modelName}' (attempt ${attempt})...`);
+        console.log(`Requesting Gemini API with model '${modelName}' (attempt ${attempt})...`);
         const response = await ai.models.generateContent({
           model: modelName,
           contents: prompt,

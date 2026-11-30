@@ -48,7 +48,7 @@ function getDynamoDocumentClient(): DynamoDBDocumentClient | null {
     });
     return DynamoDBDocumentClient.from(client);
   } catch (err) {
-    console.warn("⚠️ Unable to initialize AWS DynamoDB client:", err);
+    console.warn("Unable to initialize AWS DynamoDB client:", err);
     return null;
   }
 }
@@ -83,12 +83,12 @@ async function ensureTableExists(docClient: DynamoDBDocumentClient): Promise<voi
           })
         );
         isTableInitialized = true;
-        console.log(`✅ Table "${TABLE_NAME}" created successfully on AWS DynamoDB.`);
+        console.log(`Table "${TABLE_NAME}" created successfully on AWS DynamoDB.`);
       } catch (createErr) {
-        console.error("❌ Failed to create DynamoDB table:", createErr);
+        console.error("Failed to create DynamoDB table:", createErr);
       }
     } else {
-      console.warn("⚠️ DescribeTable check:", error.message);
+      console.warn("DescribeTable check:", error.message);
     }
   }
 }
@@ -100,7 +100,7 @@ export async function getApplicationsByUserId(userId: string): Promise<{ data: J
   const docClient = getDynamoDocumentClient();
 
   if (!docClient) {
-    console.warn("⚠️ AWS Credentials not configured. Using in-memory store fallback.");
+    console.warn("AWS Credentials not configured. Using in-memory store fallback.");
     const userApps = inMemoryStore.filter((a) => a.userId === userId);
     return { data: userApps, isMock: true };
   }
@@ -117,7 +117,7 @@ export async function getApplicationsByUserId(userId: string): Promise<{ data: J
     const userApps = (response.Items as JobApplication[]) || [];
     return { data: userApps, isMock: false };
   } catch (error: any) {
-    console.error("❌ AWS DynamoDB Scan Error:", error);
+    console.error("AWS DynamoDB Scan Error:", error);
     throw new Error(`AWS DynamoDB Error: ${error.message || "Failed to fetch applications from AWS DynamoDB"}`);
   }
 }
@@ -141,7 +141,7 @@ export async function getApplicationById(id: string): Promise<JobApplication | n
     const response = await docClient.send(command);
     return (response.Item as JobApplication) || null;
   } catch (error: any) {
-    console.error("❌ AWS DynamoDB Get Item Error:", error);
+    console.error("AWS DynamoDB Get Item Error:", error);
     throw new Error(`AWS DynamoDB Error: ${error.message}`);
   }
 }
@@ -219,7 +219,7 @@ export async function updateApplicationStatus(
     if (error.name === "ConditionalCheckFailedException") {
       throw new Error("Forbidden: You do not own this application.");
     }
-    console.error("❌ AWS DynamoDB Update Error:", error);
+    console.error("AWS DynamoDB Update Error:", error);
     throw new Error(`AWS DynamoDB Error: ${error.message}`);
   }
 }
