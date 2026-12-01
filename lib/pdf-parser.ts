@@ -10,15 +10,15 @@ export async function extractTextFromDocument(fileBuffer: Buffer, mimeType?: str
 
   try {
     if (mimeType === "application/pdf" || isPdfBuffer(fileBuffer)) {
-      console.log("🔄 Running native zero-dependency PDF stream extractor...");
+      console.log("Running native zero-dependency PDF stream extractor...");
       extractedText = extractTextFromPdfStreams(fileBuffer);
 
       // Normalize and clean extracted text
       const cleanedText = cleanPdfText(extractedText);
 
       if (cleanedText.length >= 10) {
-        console.log(`📄 PDF extraction successful! Extracted ${cleanedText.length} characters.`);
-        console.log(`📝 Resume Snippet:\n"""\n${cleanedText.slice(0, 300)}...\n"""`);
+        console.log(`PDF extraction successful! Extracted ${cleanedText.length} characters.`);
+        console.log(`Resume Snippet:\n"""\n${cleanedText.slice(0, 300)}...\n"""`);
         return cleanedText;
       }
       throw new Error("Could not extract readable text from the provided PDF file.");
@@ -31,7 +31,7 @@ export async function extractTextFromDocument(fileBuffer: Buffer, mimeType?: str
     }
     throw new Error("Uploaded file contains insufficient text.");
   } catch (error: any) {
-    console.error("❌ PDF text extraction error:", error);
+    console.error("PDF text extraction error:", error);
     throw new Error(`Failed to extract readable text from PDF: ${error?.message || String(error)}`);
   }
 }

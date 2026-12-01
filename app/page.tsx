@@ -8,12 +8,26 @@ import { FitAnalyzer } from "@/components/FitAnalyzer";
 import { LearningRoadmap } from "@/components/LearningRoadmap";
 import { InterviewPrep } from "@/components/InterviewPrep";
 import { ApplicationTracker } from "@/components/ApplicationTracker";
+import { Tabs, TabItem } from "@/components/ui/Tabs";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
 import {
   MOCK_ANALYSIS_RESULT,
   AnalysisResult,
   JobApplication,
 } from "@/lib/mock-data";
-import { Target, Map, MessageSquareCode, Database, Code2 } from "lucide-react";
+import {
+  Target,
+  Map,
+  MessageSquareCode,
+  Database,
+  Code2,
+  UploadCloud,
+  Sparkles,
+  ArrowRight,
+  CheckCircle2,
+} from "lucide-react";
 import { useAuth } from "@clerk/nextjs";
 
 async function parseJsonResponse(res: Response) {
@@ -34,7 +48,9 @@ export default function Home() {
   const { isSignedIn } = useAuth();
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
   const [applications, setApplications] = useState<JobApplication[]>([]);
-  const [activeTab, setActiveTab] = useState<"analyzer" | "roadmap" | "interview" | "tracker">("analyzer");
+  const [activeTab, setActiveTab] = useState<
+    "analyzer" | "roadmap" | "interview" | "tracker"
+  >("analyzer");
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isLoadingApps, setIsLoadingApps] = useState<boolean>(false);
   const [isMockMode, setIsMockMode] = useState<boolean>(false);
@@ -59,7 +75,7 @@ export default function Home() {
           setApplications(json.data);
           setIsMockMode(json.isMock);
         }
-      } catch (err) {
+      } catch {
         console.warn("Unable to load user applications.");
       } finally {
         setIsLoadingApps(false);
@@ -70,7 +86,11 @@ export default function Home() {
   }, [isSignedIn]);
 
   // Trigger analysis handler
-  const handleAnalyze = async (resumeText: string, jobDescription: string, file?: File | null) => {
+  const handleAnalyze = async (
+    resumeText: string,
+    jobDescription: string,
+    file?: File | null
+  ) => {
     setIsLoading(true);
     toast.info("Analyzing resume against job description via Gemini AI...");
 
@@ -97,7 +117,7 @@ export default function Home() {
         setAnalysis(json.data);
         setIsMockMode(json.isMock);
 
-        toast.success("✅ AI Gap Analysis Completed!", {
+        toast.success("AI Gap Analysis Completed!", {
           description: `Calculated Match Score: ${json.data.matchScore}%`,
         });
 
@@ -114,9 +134,11 @@ export default function Home() {
       } else {
         throw new Error(json.error || "Analysis failed");
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Analysis Error:", error);
-      toast.error(`Analysis failed: ${error.message || "Unable to complete AI analysis."}`);
+      const message =
+        error instanceof Error ? error.message : "Unable to complete AI analysis.";
+      toast.error(`Analysis failed: ${message}`);
     } finally {
       setIsLoading(false);
     }
@@ -125,7 +147,7 @@ export default function Home() {
   // Instant Mock Data Loader for Candidate Resume/JD Analysis
   const handleLoadMockData = () => {
     setAnalysis(MOCK_ANALYSIS_RESULT);
-    toast.success("🚀 Loaded Sample Candidate Profile!", {
+    toast.success("Loaded Sample Candidate Profile!", {
       description: "Sample Resume & Job Description loaded for testing.",
     });
   };
@@ -152,12 +174,15 @@ export default function Home() {
       } else {
         toast.error(json.error || "Error saving application.");
       }
-    } catch (err) {
+    } catch {
       toast.error("Error saving application.");
     }
   };
 
-  const handleUpdateStatus = async (id: string, newStatus: JobApplication["status"]) => {
+  const handleUpdateStatus = async (
+    id: string,
+    newStatus: JobApplication["status"]
+  ) => {
     try {
       setApplications((prev) =>
         prev.map((app) => (app.id === id ? { ...app, status: newStatus } : app))
@@ -187,7 +212,7 @@ export default function Home() {
       } else {
         toast.error(json.error || "Failed to update status");
       }
-    } catch (err) {
+    } catch {
       toast.error("Failed to update status");
     }
   };
@@ -208,94 +233,133 @@ export default function Home() {
       } else {
         toast.error(json.error || "Failed to delete application");
       }
-    } catch (err) {
+    } catch {
       toast.error("Failed to delete application");
     }
   };
 
+  const tabItems: TabItem<"analyzer" | "roadmap" | "interview" | "tracker">[] = [
+    {
+      id: "analyzer",
+      label: "1. Fit Analyzer",
+      icon: <Target className="h-4 w-4" />,
+    },
+    {
+      id: "roadmap",
+      label: "2. Learning Roadmap",
+      icon: <Map className="h-4 w-4" />,
+      badge: analysis ? `${analysis.missingSkills.length} gaps` : undefined,
+      badgeTone: "danger",
+    },
+    {
+      id: "interview",
+      label: "3. Interview Prep",
+      icon: <MessageSquareCode className="h-4 w-4" />,
+      badge: analysis ? analysis.interviewQuestions.length : undefined,
+      badgeTone: "neutral",
+    },
+    {
+      id: "tracker",
+      label: "4. Job Tracker",
+      icon: <Database className="h-4 w-4" />,
+      badge: applications.length,
+      badgeTone: "neutral",
+    },
+  ];
+
   return (
-    <div className="flex min-h-screen flex-col bg-[#080c14] text-slate-100">
-      {/* Top Header */}
+    <div className="flex min-h-screen flex-col bg-canvas text-ink-primary">
       <Header onLoadMockData={handleLoadMockData} isMockMode={isMockMode} />
 
-      {/* Main Content Hub */}
-      <main className="mx-auto flex-1 w-full max-w-7xl px-4 py-6 sm:px-6 space-y-6">
-        {/* Match Score Radial Banner (Visible only after analysis is submitted) */}
-        {analysis && (
-          <ScoreGauge
-            score={analysis.matchScore}
-            matchedCount={analysis.matchedSkills.length}
-            partialCount={analysis.partialSkills.length}
-            missingCount={analysis.missingSkills.length}
-            summary={analysis.summary}
-          />
+      <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6">
+        {/* Compact 3-Step Onboarding Hero before analysis */}
+        {!analysis && activeTab === "analyzer" && (
+          <Card variant="subtle" className="p-4 sm:p-6">
+            <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+              <div className="space-y-1.5">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-brand">
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  Placement Readiness Copilot
+                </span>
+                <h2 className="text-xl font-bold tracking-tight text-ink-primary sm:text-2xl">
+                  Know your exact skill gaps in 5 seconds.
+                </h2>
+                <p className="max-w-2xl text-xs sm:text-sm text-ink-secondary leading-relaxed">
+                  Compare your resume against any SDE job description to get a verified match score, a 7/14/30-day study plan, and resume-grounded STAR answers.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 lg:shrink-0">
+                <div className="flex items-center gap-2.5 rounded-xl border border-line-default bg-surface px-3 py-2.5">
+                  <UploadCloud className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+                  <div>
+                    <div className="text-xs font-semibold text-ink-primary">1. Upload</div>
+                    <div className="text-xs text-ink-muted">Resume & JD</div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2.5 rounded-xl border border-line-default bg-surface px-3 py-2.5">
+                  <Target className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+                  <div>
+                    <div className="text-xs font-semibold text-ink-primary">2. Analyze</div>
+                    <div className="text-xs text-ink-muted">Score & gaps</div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2.5 rounded-xl border border-line-default bg-surface px-3 py-2.5">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+                  <div>
+                    <div className="text-xs font-semibold text-ink-primary">3. Improve</div>
+                    <div className="text-xs text-ink-muted">Roadmap & prep</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </Card>
         )}
 
-        {/* Tab Navigation Menu */}
-        <div className="flex overflow-x-auto rounded-2xl border border-slate-800 bg-slate-950/80 p-1.5 backdrop-blur-xl">
-          <button
-            type="button"
-            onClick={() => setActiveTab("analyzer")}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all sm:text-sm whitespace-nowrap cursor-pointer ${
-              activeTab === "analyzer"
-                ? "bg-gradient-to-r from-indigo-600 to-indigo-500 text-white shadow-lg shadow-indigo-500/25"
-                : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/50"
-            }`}
-          >
-            <Target className="h-4 w-4 text-emerald-400" />
-            <span>1. Fit Analyzer & Matrix</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("roadmap")}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all sm:text-sm whitespace-nowrap cursor-pointer ${
-              activeTab === "roadmap"
-                ? "bg-gradient-to-r from-indigo-600 to-indigo-500 text-white shadow-lg shadow-indigo-500/25"
-                : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/50"
-            }`}
-          >
-            <Map className="h-4 w-4 text-indigo-400" />
-            <span>2. Actionable Roadmap</span>
-            {analysis && (
-              <span className="rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 px-2 py-0.5 text-[10px]">
-                {analysis.missingSkills.length} Missing
-              </span>
+        {/* Match Score Hero Banner (Visible after analysis) */}
+        {analysis && (
+          <div className="space-y-3">
+            <ScoreGauge
+              score={analysis.matchScore}
+              matchedCount={analysis.matchedSkills.length}
+              partialCount={analysis.partialSkills.length}
+              missingCount={analysis.missingSkills.length}
+              summary={analysis.summary}
+            />
+            {activeTab === "analyzer" && (
+              <Card
+                variant="subtle"
+                className="flex flex-col items-start justify-between gap-3 px-4 py-3 sm:flex-row sm:items-center"
+              >
+                <div className="text-xs sm:text-sm text-ink-secondary">
+                  <span className="font-semibold text-ink-primary">Next step:</span>{" "}
+                  Close your {analysis.missingSkills.length} missing skill
+                  {analysis.missingSkills.length === 1 ? "" : "s"} with your personalized 7/14/30-day sprint.
+                </div>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => setActiveTab("roadmap")}
+                >
+                  <span>Open 7-Day Roadmap</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Button>
+              </Card>
             )}
-          </button>
+          </div>
+        )}
 
-          <button
-            type="button"
-            onClick={() => setActiveTab("interview")}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all sm:text-sm whitespace-nowrap cursor-pointer ${
-              activeTab === "interview"
-                ? "bg-gradient-to-r from-indigo-600 to-indigo-500 text-white shadow-lg shadow-indigo-500/25"
-                : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/50"
-            }`}
-          >
-            <MessageSquareCode className="h-4 w-4 text-amber-400" />
-            <span>3. Grounded Interview Prep</span>
-          </button>
+        {/* Accessible Tab Navigation */}
+        <Tabs
+          items={tabItems}
+          value={activeTab}
+          onChange={setActiveTab}
+          ariaLabel="Career Copilot workspace sections"
+          variant="bar"
+        />
 
-          <button
-            type="button"
-            onClick={() => setActiveTab("tracker")}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all sm:text-sm whitespace-nowrap cursor-pointer ${
-              activeTab === "tracker"
-                ? "bg-gradient-to-r from-indigo-600 to-indigo-500 text-white shadow-lg shadow-indigo-500/25"
-                : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/50"
-            }`}
-          >
-            <Database className="h-4 w-4 text-purple-400" />
-            <span>4. DynamoDB Tracker</span>
-            <span className="rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 text-[10px]">
-              {applications.length}
-            </span>
-          </button>
-        </div>
-
-        {/* Tab View Switcher */}
-        <div className="pt-2">
+        {/* Tab Views */}
+        <div role="tabpanel" className="pt-1">
           {activeTab === "analyzer" && (
             <FitAnalyzer
               analysis={analysis}
@@ -305,47 +369,37 @@ export default function Home() {
             />
           )}
 
-          {activeTab === "roadmap" && (
-            analysis ? (
+          {activeTab === "roadmap" &&
+            (analysis ? (
               <LearningRoadmap roadmap={analysis.learningRoadmap} />
             ) : (
-              <div className="glass-panel flex flex-col items-center justify-center rounded-2xl p-12 text-center border border-slate-800 shadow-xl space-y-3">
-                <Target className="h-10 w-10 text-indigo-400 opacity-60 mb-1" />
-                <h3 className="text-lg font-bold text-white">No Learning Roadmap Yet</h3>
-                <p className="text-xs text-slate-400 max-w-md">
-                  Please upload your resume and target job description in the <strong>Fit Analyzer & Matrix</strong> tab to generate your custom learning roadmap.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("analyzer")}
-                  className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 cursor-pointer"
-                >
-                  Go to Fit Analyzer
-                </button>
-              </div>
-            )
-          )}
+              <EmptyState
+                icon={<Map className="h-7 w-7" aria-hidden="true" />}
+                title="No Learning Roadmap Yet"
+                description="Upload your resume and target job description in Fit Analyzer to generate a 7, 14, and 30-day study plan."
+                action={
+                  <Button onClick={() => setActiveTab("analyzer")}>
+                    Go to Fit Analyzer
+                  </Button>
+                }
+              />
+            ))}
 
-          {activeTab === "interview" && (
-            analysis ? (
+          {activeTab === "interview" &&
+            (analysis ? (
               <InterviewPrep questions={analysis.interviewQuestions} />
             ) : (
-              <div className="glass-panel flex flex-col items-center justify-center rounded-2xl p-12 text-center border border-slate-800 shadow-xl space-y-3">
-                <MessageSquareCode className="h-10 w-10 text-amber-400 opacity-60 mb-1" />
-                <h3 className="text-lg font-bold text-white">No Interview Questions Yet</h3>
-                <p className="text-xs text-slate-400 max-w-md">
-                  Please upload your resume and target job description in the <strong>Fit Analyzer & Matrix</strong> tab to generate tailored interview preparation questions.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("analyzer")}
-                  className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 cursor-pointer"
-                >
-                  Go to Fit Analyzer
-                </button>
-              </div>
-            )
-          )}
+              <EmptyState
+                icon={<MessageSquareCode className="h-7 w-7" aria-hidden="true" />}
+                title="No Interview Questions Yet"
+                description="Run a resume vs. job description analysis first to unlock tailored technical and behavioral STAR answers."
+                action={
+                  <Button onClick={() => setActiveTab("analyzer")}>
+                    Go to Fit Analyzer
+                  </Button>
+                }
+              />
+            ))}
 
           {activeTab === "tracker" && (
             <ApplicationTracker
@@ -360,16 +414,15 @@ export default function Home() {
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-slate-800/80 bg-slate-950/80 mt-12 py-6 text-center text-xs text-slate-400">
-        <div className="mx-auto max-w-7xl px-4 flex flex-col items-center justify-between gap-3 sm:flex-row">
+      <footer className="mt-12 border-t border-line-default bg-surface py-5 text-xs text-ink-muted">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 sm:flex-row sm:px-6">
           <div className="flex items-center gap-2">
-            <Code2 className="h-4 w-4 text-emerald-400" />
-            <span>Built for <strong>Bharat Builds Hackathon 2026</strong></span>
+            <Code2 className="h-4 w-4 text-accent" aria-hidden="true" />
+            <span>
+              Built for <strong className="text-ink-primary">Bharat Builds Hackathon 2026</strong>
+            </span>
           </div>
-          <div className="flex items-center gap-4 text-slate-400">
-            <span>Next.js 15 &bull; Clerk Auth &bull; Gemini 1.5 Flash &bull; AWS DynamoDB</span>
-          </div>
+          <div>Next.js 15 &bull; Clerk Auth &bull; Gemini AI &bull; AWS DynamoDB</div>
         </div>
       </footer>
     </div>

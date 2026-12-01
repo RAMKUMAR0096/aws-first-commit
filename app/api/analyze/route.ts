@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
       message: "Gemini AI analysis completed successfully.",
     });
   } catch (error: any) {
-    console.error("❌ Analysis API route error:", error);
+    console.error("Analysis API route error:", error);
     return NextResponse.json(
       {
         success: false,

@@ -10,13 +10,17 @@ import {
   AlertCircle,
   XCircle,
   Zap,
-  RefreshCw,
   FileCheck,
   ChevronRight,
-  ShieldAlert,
+  ShieldCheck,
+  X,
 } from "lucide-react";
 import { AnalysisResult, MOCK_RESUME_TEXT, MOCK_JOB_DESCRIPTION } from "@/lib/mock-data";
 import { toast } from "sonner";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/Badge";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 interface FitAnalyzerProps {
   analysis: AnalysisResult | null;
@@ -89,15 +93,13 @@ export const FitAnalyzer: React.FC<FitAnalyzerProps> = ({
     hidden: { opacity: 0 },
     visible: {
       opacity: 1,
-      transition: {
-        staggerChildren: 0.08,
-      },
+      transition: { staggerChildren: 0.06 },
     },
   };
 
   const itemVariants = {
-    hidden: { opacity: 0, y: 15 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.3 } },
+    hidden: { opacity: 0, y: 12 },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.2 } },
   };
 
   return (
@@ -105,32 +107,43 @@ export const FitAnalyzer: React.FC<FitAnalyzerProps> = ({
       {/* Input Section Grid */}
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Left Card: Resume Input */}
-        <div className="glass-panel flex flex-col justify-between rounded-2xl p-5 sm:p-6">
-          <div>
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+        <Card className="flex flex-col justify-between p-5 sm:p-6 min-w-0">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-default pb-3">
               <div className="flex items-center gap-2">
-                <FileText className="h-5 w-5 text-indigo-400" />
-                <h3 className="font-semibold text-white">Student Resume</h3>
+                <FileText className="h-5 w-5 text-brand shrink-0" aria-hidden="true" />
+                <h3 className="text-base font-semibold text-ink-primary">
+                  Student Resume
+                </h3>
               </div>
-              <div className="flex rounded-lg bg-slate-900 p-1 border border-slate-800">
+
+              <div
+                role="tablist"
+                aria-label="Resume input method"
+                className="flex rounded-lg border border-line-default bg-subtle p-1"
+              >
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={activeTab === "file"}
                   onClick={() => setActiveTab("file")}
-                  className={`rounded-md px-3 py-1 text-xs font-medium transition-all cursor-pointer ${
+                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
                     activeTab === "file"
-                      ? "bg-indigo-600 text-white shadow-sm"
-                      : "text-slate-400 hover:text-white"
+                      ? "bg-surface text-ink-primary shadow-sm"
+                      : "text-ink-muted hover:text-ink-primary"
                   }`}
                 >
                   Upload File
                 </button>
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={activeTab === "text"}
                   onClick={() => setActiveTab("text")}
-                  className={`rounded-md px-3 py-1 text-xs font-medium transition-all cursor-pointer ${
+                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
                     activeTab === "text"
-                      ? "bg-indigo-600 text-white shadow-sm"
-                      : "text-slate-400 hover:text-white"
+                      ? "bg-surface text-ink-primary shadow-sm"
+                      : "text-ink-muted hover:text-ink-primary"
                   }`}
                 >
                   Paste Text
@@ -138,172 +151,223 @@ export const FitAnalyzer: React.FC<FitAnalyzerProps> = ({
               </div>
             </div>
 
-            <div className="mt-4">
+            <div className="mt-4 space-y-3">
               {activeTab === "file" ? (
-                <div
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    setIsDragging(true);
-                  }}
-                  onDragLeave={() => setIsDragging(false)}
-                  onDrop={handleFileDrop}
-                  onClick={() => fileInputRef.current?.click()}
-                  className={`relative flex min-h-[190px] cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-6 text-center transition-all ${
-                    isDragging
-                      ? "border-indigo-500 bg-indigo-500/10"
-                      : selectedFile
-                      ? "border-emerald-500/50 bg-emerald-500/5"
-                      : "border-slate-800 bg-slate-900/40 hover:border-indigo-500/40 hover:bg-slate-900/80"
-                  }`}
-                >
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept=".pdf,.txt,.doc,.docx"
-                    className="hidden"
-                    onChange={handleFileSelect}
-                  />
-                  {selectedFile ? (
-                    <div className="flex flex-col items-center gap-2">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
-                        <FileCheck className="h-6 w-6" />
+                <>
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Upload resume file (PDF or TXT)"
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setIsDragging(true);
+                    }}
+                    onDragLeave={() => setIsDragging(false)}
+                    onDrop={handleFileDrop}
+                    onClick={() => fileInputRef.current?.click()}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        fileInputRef.current?.click();
+                      }
+                    }}
+                    className={`flex min-h-[170px] cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-5 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+                      isDragging
+                        ? "border-brand bg-brand-soft"
+                        : selectedFile
+                        ? "border-success-border bg-success-bg"
+                        : "border-line-strong bg-subtle/40 hover:border-brand/60 hover:bg-subtle/80"
+                    }`}
+                  >
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".pdf,.txt,.doc,.docx"
+                      className="sr-only"
+                      aria-label="Resume file input"
+                      onChange={handleFileSelect}
+                    />
+                    <div className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-soft text-brand mb-2.5">
+                      {selectedFile ? (
+                        <FileCheck className="h-5 w-5 text-success-fg" aria-hidden="true" />
+                      ) : (
+                        <UploadCloud className="h-5 w-5" aria-hidden="true" />
+                      )}
+                    </div>
+                    <p className="text-sm font-semibold text-ink-primary">
+                      {selectedFile
+                        ? "Resume attached — click to replace"
+                        : "Drag and drop your resume (PDF or TXT)"}
+                    </p>
+                    <p className="mt-1 text-xs text-ink-muted">
+                      or click / press Enter to browse files
+                    </p>
+                  </div>
+
+                  {selectedFile && (
+                    <div className="flex items-center justify-between gap-3 rounded-xl border border-success-border bg-success-bg px-3.5 py-2.5">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <FileCheck className="h-4 w-4 shrink-0 text-success-fg" aria-hidden="true" />
+                        <div className="min-w-0">
+                          <div className="truncate text-xs font-semibold text-success-fg">
+                            {selectedFile.name}
+                          </div>
+                          <div className="text-xs text-ink-secondary">
+                            {(selectedFile.size / 1024).toFixed(1)} KB &bull; Ready for extraction
+                          </div>
+                        </div>
                       </div>
-                      <span className="font-semibold text-emerald-300">{selectedFile.name}</span>
-                      <span className="text-xs text-slate-400">
-                        {(selectedFile.size / 1024).toFixed(1)} KB &bull; Ready for AI extraction
-                      </span>
                       <button
                         type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedFile(null);
-                        }}
-                        className="mt-1 text-xs text-rose-400 underline hover:text-rose-300 cursor-pointer"
+                        onClick={() => setSelectedFile(null)}
+                        aria-label={`Remove ${selectedFile.name}`}
+                        className="rounded-lg p-1 text-ink-secondary hover:bg-surface hover:text-danger-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand cursor-pointer"
                       >
-                        Remove file
+                        <X className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </div>
-                  ) : (
-                    <div className="flex flex-col items-center gap-2">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-indigo-500/10 text-indigo-400">
-                        <UploadCloud className="h-6 w-6" />
-                      </div>
-                      <p className="text-sm font-medium text-slate-200">
-                        Drag and drop your resume (PDF/TXT)
-                      </p>
-                      <p className="text-xs text-slate-400">
-                        or click to browse your computer
-                      </p>
-                    </div>
                   )}
-                </div>
+                </>
               ) : (
-                <textarea
-                  value={resumeText}
-                  onChange={(e) => setResumeText(e.target.value)}
-                  placeholder="Paste complete resume plain text here..."
-                  className="h-[190px] w-full rounded-xl border border-slate-800 bg-slate-900/60 p-3.5 text-xs text-slate-200 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                />
+                <div>
+                  <label htmlFor="resume-text-input" className="sr-only">
+                    Paste your resume text
+                  </label>
+                  <textarea
+                    id="resume-text-input"
+                    value={resumeText}
+                    onChange={(e) => setResumeText(e.target.value)}
+                    placeholder="Paste your complete resume plain text here..."
+                    className="h-[190px] w-full rounded-xl border border-line-default bg-surface p-3.5 text-xs sm:text-sm text-ink-primary placeholder:text-ink-muted leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:border-brand"
+                  />
+                </div>
               )}
             </div>
           </div>
 
-          <div className="mt-4 flex items-center justify-between">
-            <span className="text-[11px] text-slate-400">
-              💡 Upload PDF or paste text to enable analysis.
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 pt-2">
+            <span className="text-xs text-ink-muted">
+              {hasResume ? "Resume ready" : "Upload PDF or paste text to enable analysis."}
             </span>
             <button
               type="button"
               onClick={handleFillSample}
-              className="text-xs font-medium text-indigo-400 hover:text-indigo-300 underline cursor-pointer"
+              className="text-xs font-semibold text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded cursor-pointer"
             >
-              Use Sample Resume & JD
+              Use Sample Resume &amp; JD
             </button>
           </div>
-        </div>
+        </Card>
 
         {/* Right Card: Job Description Input */}
-        <div className="glass-panel flex flex-col justify-between rounded-2xl p-5 sm:p-6">
-          <div>
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+        <Card className="flex flex-col justify-between p-5 sm:p-6 min-w-0">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-default pb-3">
               <div className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-emerald-400" />
-                <h3 className="font-semibold text-white">Target Job Description</h3>
+                <Sparkles className="h-5 w-5 text-accent shrink-0" aria-hidden="true" />
+                <label
+                  htmlFor="jd-text-input"
+                  className="text-base font-semibold text-ink-primary"
+                >
+                  Target Job Description
+                </label>
               </div>
-              <span className="rounded-md bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 text-xs font-medium text-emerald-400">
-                Target Role
-              </span>
+              <Badge variant="success">Target Role</Badge>
             </div>
 
             <div className="mt-4">
               <textarea
+                id="jd-text-input"
                 value={jobDescription}
                 onChange={(e) => setJobDescription(e.target.value)}
-                placeholder="Paste Job Description / Requirements text here..."
-                className="h-[190px] w-full rounded-xl border border-slate-800 bg-slate-900/60 p-3.5 text-xs text-slate-200 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                placeholder="Paste the job description, required skills, and qualifications here..."
+                className="h-[190px] w-full rounded-xl border border-line-default bg-surface p-3.5 text-xs sm:text-sm text-ink-primary placeholder:text-ink-muted leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:border-brand"
               />
+              <div className="mt-1.5 flex items-center justify-between text-xs text-ink-muted">
+                <span>
+                  {!hasResume && !hasJobDescription
+                    ? "Add both Resume and Job Description to analyze."
+                    : !hasResume
+                    ? "Resume required."
+                    : !hasJobDescription
+                    ? "Job Description required."
+                    : "Ready for AI Gap Analysis."}
+                </span>
+                <span className="font-mono">
+                  {jobDescription.trim().length} chars
+                </span>
+              </div>
             </div>
           </div>
 
-          <div className="mt-4 flex items-center justify-between">
-            <span className="text-[11px] text-slate-400">
-              {!hasResume && !hasJobDescription
-                ? "⚠️ Add both Resume and Job Description to analyze."
-                : !hasResume
-                ? "⚠️ Resume required."
-                : !hasJobDescription
-                ? "⚠️ Job Description required."
-                : "✅ Ready for AI Gap Analysis."}
-            </span>
-            <button
-              type="button"
+          <div className="mt-4 flex justify-end pt-2">
+            <Button
+              variant="primary"
+              size="lg"
               onClick={handleSubmit}
               disabled={isSubmitDisabled}
+              isLoading={isLoading}
               title={
                 isSubmitDisabled
                   ? "Please provide both Resume and Job Description to enable submit"
                   : "Run AI Gap Analysis"
               }
-              className={`group relative inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white shadow-lg transition-all ${
-                isSubmitDisabled
-                  ? "bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed opacity-60 shadow-none"
-                  : "bg-gradient-to-r from-indigo-600 via-indigo-500 to-emerald-500 shadow-indigo-500/25 hover:scale-[1.02] hover:shadow-indigo-500/40 active:scale-95 cursor-pointer"
-              }`}
+              className="w-full sm:w-auto"
             >
               {isLoading ? (
-                <>
-                  <RefreshCw className="h-4 w-4 animate-spin" />
-                  <span>Gemini Analyzing...</span>
-                </>
+                <span>Gemini Analyzing...</span>
               ) : (
                 <>
-                  <Zap className={`h-4 w-4 ${isSubmitDisabled ? "text-slate-500" : "text-emerald-300"}`} />
+                  <Zap className="h-4 w-4" aria-hidden="true" />
                   <span>Analyze Gap Matrix</span>
-                  <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
                 </>
               )}
-            </button>
+            </Button>
           </div>
-        </div>
+        </Card>
       </div>
+
+      {/* Loading Progress Preview while Gemini Runs */}
+      {isLoading && (
+        <Card className="p-5 sm:p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="space-y-1">
+              <h3 className="text-sm font-semibold text-ink-primary">
+                Auditing resume against job requirements...
+              </h3>
+              <p className="text-xs text-ink-muted">
+                Extracting skills, computing match index, and building your 7/14/30-day roadmap.
+              </p>
+            </div>
+            <Badge variant="brand">In Progress</Badge>
+          </div>
+          <div className="grid gap-4 lg:grid-cols-3">
+            <Skeleton className="h-32 w-full" />
+            <Skeleton className="h-32 w-full" />
+            <Skeleton className="h-32 w-full" />
+          </div>
+        </Card>
+      )}
 
       {/* Skill Matrix Columns (Matched, Partial, Missing) */}
       {analysis && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                <span>Skill Match & Gap Matrix</span>
-                <span className="rounded-full bg-slate-800 border border-slate-700 px-2.5 py-0.5 text-xs font-normal text-slate-300">
-                  Strictly Verified
-                </span>
-              </h3>
-              <p className="text-xs text-slate-400">
-                AI audited candidate competencies vs target job requirements.
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-lg font-bold text-ink-primary">
+                  Skill Match &amp; Gap Matrix
+                </h3>
+                <Badge variant="neutral">Strictly Verified</Badge>
+              </div>
+              <p className="text-xs sm:text-sm text-ink-secondary">
+                Audited candidate competencies compared against target role requirements.
               </p>
             </div>
-            <span className="text-xs text-slate-400 flex items-center gap-1">
-              <ShieldAlert className="h-3.5 w-3.5 text-emerald-400" /> Zero Hallucination Guarantee
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted">
+              <ShieldCheck className="h-4 w-4 text-success-fg" aria-hidden="true" />
+              Zero Hallucination Guarantee
             </span>
           </div>
 
@@ -311,117 +375,120 @@ export const FitAnalyzer: React.FC<FitAnalyzerProps> = ({
             variants={containerVariants}
             initial="hidden"
             animate="visible"
-            className="grid gap-6 lg:grid-cols-3"
+            className="grid gap-5 lg:grid-cols-3"
           >
             {/* Column 1: Matched Skills */}
-            <motion.div
-              variants={itemVariants}
-              className="glass-panel flex flex-col rounded-2xl border-t-4 border-t-emerald-500 p-5 shadow-lg"
-            >
-              <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-                <div className="flex items-center gap-2 text-emerald-400">
-                  <CheckCircle2 className="h-5 w-5" />
-                  <h4 className="font-bold text-white">MATCHED SKILLS</h4>
-                </div>
-                <span className="rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 text-xs font-bold text-emerald-400">
-                  {analysis.matchedSkills.length}
-                </span>
-              </div>
-
-              <div className="mt-4 space-y-2.5 flex-1">
-                {analysis.matchedSkills.map((skill, index) => (
-                  <div
-                    key={index}
-                    className="flex items-start gap-2.5 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3 text-xs font-medium text-emerald-200 transition-all hover:bg-emerald-500/10"
-                  >
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400 mt-0.5" />
-                    <span>{skill}</span>
+            <motion.div variants={itemVariants} className="flex">
+              <Card className="flex w-full flex-col border-t-4 border-t-success-fg p-5">
+                <div className="flex items-center justify-between border-b border-line-default pb-3">
+                  <div className="flex items-center gap-2 text-success-fg">
+                    <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+                    <h4 className="text-sm font-bold tracking-wide text-ink-primary uppercase">
+                      Matched Skills
+                    </h4>
                   </div>
-                ))}
-                {analysis.matchedSkills.length === 0 && (
-                  <p className="text-xs text-slate-400 italic">No exact skill matches identified.</p>
-                )}
-              </div>
+                  <Badge variant="success">{analysis.matchedSkills.length}</Badge>
+                </div>
+
+                <div className="mt-4 flex-1 space-y-2">
+                  {analysis.matchedSkills.map((skill, index) => (
+                    <div
+                      key={index}
+                      className="flex items-start gap-2.5 rounded-xl border border-success-border bg-success-bg px-3 py-2.5 text-xs sm:text-sm font-medium text-success-fg"
+                    >
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{skill}</span>
+                    </div>
+                  ))}
+                  {analysis.matchedSkills.length === 0 && (
+                    <p className="text-xs text-ink-muted italic">
+                      No exact skill matches identified.
+                    </p>
+                  )}
+                </div>
+              </Card>
             </motion.div>
 
             {/* Column 2: Partial Skills */}
-            <motion.div
-              variants={itemVariants}
-              className="glass-panel flex flex-col rounded-2xl border-t-4 border-t-amber-500 p-5 shadow-lg"
-            >
-              <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-                <div className="flex items-center gap-2 text-amber-400">
-                  <AlertCircle className="h-5 w-5" />
-                  <h4 className="font-bold text-white">PARTIAL MATCHES</h4>
-                </div>
-                <span className="rounded-full bg-amber-500/10 border border-amber-500/30 px-2.5 py-0.5 text-xs font-bold text-amber-400">
-                  {analysis.partialSkills.length}
-                </span>
-              </div>
-
-              <div className="mt-4 space-y-2.5 flex-1">
-                {analysis.partialSkills.map((item, index) => (
-                  <div
-                    key={index}
-                    className="flex flex-col gap-1 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-xs transition-all hover:bg-amber-500/10"
-                  >
-                    <div className="flex items-center gap-2 font-semibold text-amber-300">
-                      <AlertCircle className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-                      <span>{item.skill}</span>
-                    </div>
-                    <p className="text-[11px] leading-relaxed text-slate-300 pl-5">
-                      {item.gap}
-                    </p>
+            <motion.div variants={itemVariants} className="flex">
+              <Card className="flex w-full flex-col border-t-4 border-t-warning-fg p-5">
+                <div className="flex items-center justify-between border-b border-line-default pb-3">
+                  <div className="flex items-center gap-2 text-warning-fg">
+                    <AlertCircle className="h-5 w-5" aria-hidden="true" />
+                    <h4 className="text-sm font-bold tracking-wide text-ink-primary uppercase">
+                      Partial Matches
+                    </h4>
                   </div>
-                ))}
-                {analysis.partialSkills.length === 0 && (
-                  <p className="text-xs text-slate-400 italic">No partial skill gaps found.</p>
-                )}
-              </div>
+                  <Badge variant="warning">{analysis.partialSkills.length}</Badge>
+                </div>
+
+                <div className="mt-4 flex-1 space-y-2.5">
+                  {analysis.partialSkills.map((item, index) => (
+                    <div
+                      key={index}
+                      className="flex flex-col gap-1 rounded-xl border border-warning-border bg-warning-bg p-3 text-xs"
+                    >
+                      <div className="flex items-center gap-2 font-semibold text-warning-fg">
+                        <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>{item.skill}</span>
+                      </div>
+                      <p className="pl-5 text-xs leading-relaxed text-ink-secondary">
+                        {item.gap}
+                      </p>
+                    </div>
+                  ))}
+                  {analysis.partialSkills.length === 0 && (
+                    <p className="text-xs text-ink-muted italic">
+                      No partial skill gaps found.
+                    </p>
+                  )}
+                </div>
+              </Card>
             </motion.div>
 
             {/* Column 3: Missing Skills */}
-            <motion.div
-              variants={itemVariants}
-              className="glass-panel flex flex-col rounded-2xl border-t-4 border-t-rose-500 p-5 shadow-lg"
-            >
-              <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-                <div className="flex items-center gap-2 text-rose-400">
-                  <XCircle className="h-5 w-5" />
-                  <h4 className="font-bold text-white">MISSING SKILLS</h4>
-                </div>
-                <span className="rounded-full bg-rose-500/10 border border-rose-500/30 px-2.5 py-0.5 text-xs font-bold text-rose-400">
-                  {analysis.missingSkills.length}
-                </span>
-              </div>
-
-              <div className="mt-4 space-y-2.5 flex-1">
-                {analysis.missingSkills.map((item, index) => (
-                  <div
-                    key={index}
-                    className="flex items-center justify-between rounded-xl border border-rose-500/20 bg-rose-500/5 p-3 text-xs transition-all hover:bg-rose-500/10"
-                  >
-                    <div className="flex items-center gap-2 font-semibold text-rose-200">
-                      <XCircle className="h-3.5 w-3.5 shrink-0 text-rose-400" />
-                      <span>{item.skill}</span>
-                    </div>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                        item.priority === "HIGH"
-                          ? "bg-rose-500/20 text-rose-300 border border-rose-500/30"
-                          : item.priority === "MEDIUM"
-                          ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                          : "bg-slate-800 text-slate-300"
-                      }`}
-                    >
-                      {item.priority}
-                    </span>
+            <motion.div variants={itemVariants} className="flex">
+              <Card className="flex w-full flex-col border-t-4 border-t-danger-fg p-5">
+                <div className="flex items-center justify-between border-b border-line-default pb-3">
+                  <div className="flex items-center gap-2 text-danger-fg">
+                    <XCircle className="h-5 w-5" aria-hidden="true" />
+                    <h4 className="text-sm font-bold tracking-wide text-ink-primary uppercase">
+                      Missing Skills
+                    </h4>
                   </div>
-                ))}
-                {analysis.missingSkills.length === 0 && (
-                  <p className="text-xs text-slate-400 italic">Zero missing skills! Perfect candidate fit.</p>
-                )}
-              </div>
+                  <Badge variant="danger">{analysis.missingSkills.length}</Badge>
+                </div>
+
+                <div className="mt-4 flex-1 space-y-2">
+                  {analysis.missingSkills.map((item, index) => (
+                    <div
+                      key={index}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-danger-border bg-danger-bg px-3 py-2.5 text-xs"
+                    >
+                      <div className="flex items-center gap-2 font-semibold text-danger-fg min-w-0">
+                        <XCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span className="truncate">{item.skill}</span>
+                      </div>
+                      <Badge
+                        variant={
+                          item.priority === "HIGH"
+                            ? "danger"
+                            : item.priority === "MEDIUM"
+                            ? "warning"
+                            : "neutral"
+                        }
+                      >
+                        {item.priority}
+                      </Badge>
+                    </div>
+                  ))}
+                  {analysis.missingSkills.length === 0 && (
+                    <p className="text-xs text-ink-muted italic">
+                      Zero missing skills! Perfect candidate fit.
+                    </p>
+                  )}
+                </div>
+              </Card>
             </motion.div>
           </motion.div>
         </div>

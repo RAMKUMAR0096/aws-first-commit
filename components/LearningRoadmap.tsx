@@ -1,22 +1,21 @@
 "use client";
 
 import React, { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   Calendar,
   Clock,
   BookOpen,
   Code2,
   Video,
-  CheckSquare,
-  Square,
-  ChevronDown,
-  Sparkles,
+  Check,
   Target,
-  ArrowRight,
 } from "lucide-react";
 import { LearningRoadmap as RoadmapType, RoadmapItem } from "@/lib/mock-data";
 import { toast } from "sonner";
+import { Card } from "@/components/ui/Card";
+import { Badge } from "@/components/ui/Badge";
+import { Tabs, TabItem } from "@/components/ui/Tabs";
 
 interface LearningRoadmapProps {
   roadmap: RoadmapType;
@@ -25,7 +24,7 @@ interface LearningRoadmapProps {
 export const LearningRoadmap: React.FC<LearningRoadmapProps> = ({ roadmap }) => {
   const [openSection, setOpenSection] = useState<"day7" | "day14" | "day30">("day7");
   const [completedItemIds, setCompletedItemIds] = useState<Set<string>>(
-    new Set(["r1"]) // Default initial item completed for demo
+    new Set(["r1"])
   );
 
   const toggleItemCompletion = (id: string, title: string) => {
@@ -36,7 +35,7 @@ export const LearningRoadmap: React.FC<LearningRoadmapProps> = ({ roadmap }) => 
         toast.info(`Marked "${title}" as pending`);
       } else {
         next.add(id);
-        toast.success(`🎉 Completed: "${title}"! Roadmap score updated.`);
+        toast.success(`Completed: "${title}"! Roadmap score updated.`);
       }
       return next;
     });
@@ -45,220 +44,232 @@ export const LearningRoadmap: React.FC<LearningRoadmapProps> = ({ roadmap }) => 
   const getResourceIcon = (type: RoadmapItem["resourceType"]) => {
     switch (type) {
       case "PROJECT":
-        return <Code2 className="h-3.5 w-3.5 text-indigo-400" />;
+        return <Code2 className="h-3.5 w-3.5 text-brand" aria-hidden="true" />;
       case "TUTORIAL":
-        return <Video className="h-3.5 w-3.5 text-emerald-400" />;
+        return <Video className="h-3.5 w-3.5 text-success-fg" aria-hidden="true" />;
       default:
-        return <BookOpen className="h-3.5 w-3.5 text-blue-400" />;
+        return <BookOpen className="h-3.5 w-3.5 text-info-fg" aria-hidden="true" />;
     }
   };
 
   const sections = [
     {
       key: "day7" as const,
+      shortLabel: "7-Day Sprint",
       title: "7-Day Sprint Focus",
-      subtitle: "Immediate Critical Skill Gaps & Fundamentals",
+      subtitle: "Immediate critical skill gaps & fundamentals",
       items: roadmap.day7,
-      badgeColor: "bg-emerald-500/10 text-emerald-400 border-emerald-500/30",
-      accent: "border-l-emerald-500",
+      badgeVariant: "success" as const,
     },
     {
       key: "day14" as const,
+      shortLabel: "14-Day Build",
       title: "14-Day Intermediate Roadmap",
-      subtitle: "Hands-on Microservices & Cloud Hands-on Projects",
+      subtitle: "Hands-on microservices & cloud projects",
       items: roadmap.day14,
-      badgeColor: "bg-indigo-500/10 text-indigo-400 border-indigo-500/30",
-      accent: "border-l-indigo-500",
+      badgeVariant: "brand" as const,
     },
     {
       key: "day30" as const,
+      shortLabel: "30-Day Mastery",
       title: "30-Day Mastery & Capstone",
-      subtitle: "System Design, Production Deployment & Capstone",
+      subtitle: "System design, production deployment & capstone",
       items: roadmap.day30,
-      badgeColor: "bg-purple-500/10 text-purple-400 border-purple-500/30",
-      accent: "border-l-purple-500",
+      badgeVariant: "info" as const,
     },
   ];
 
-  // Compute stats
   const allItems = [...roadmap.day7, ...roadmap.day14, ...roadmap.day30];
   const completedCount = allItems.filter((item) => completedItemIds.has(item.id)).length;
   const progressPercent = Math.round((completedCount / (allItems.length || 1)) * 100);
 
+  const tabItems: TabItem<"day7" | "day14" | "day30">[] = sections.map((sec) => {
+    const done = sec.items.filter((i) => completedItemIds.has(i.id)).length;
+    return {
+      id: sec.key,
+      label: sec.shortLabel,
+      icon: <Calendar className="h-3.5 w-3.5" />,
+      badge: `${done}/${sec.items.length}`,
+    };
+  });
+
+  const activeSection =
+    sections.find((s) => s.key === openSection) || sections[0];
+
   return (
     <div className="space-y-6">
-      {/* Header Banner */}
-      <div className="glass-panel flex flex-col justify-between gap-4 rounded-2xl p-5 sm:flex-row sm:items-center sm:p-6">
+      {/* Header Banner + Visible Progress Ring */}
+      <Card className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
         <div>
           <div className="flex items-center gap-2">
-            <Target className="h-5 w-5 text-indigo-400" />
-            <h2 className="text-xl font-bold text-white sm:text-2xl">
-              "What Should I Learn?" Actionable Roadmap
+            <Target className="h-5 w-5 text-brand" aria-hidden="true" />
+            <h2 className="text-lg font-bold text-ink-primary sm:text-2xl">
+              Actionable Learning Roadmap
             </h2>
           </div>
-          <p className="mt-1 text-xs text-slate-300">
-            Automated timeline generated exclusively from your identified missing skill gaps.
+          <p className="mt-1 text-xs sm:text-sm text-ink-secondary">
+            Step-by-step timeline generated exclusively from your missing skill gaps.
           </p>
         </div>
 
-        {/* Progress Card */}
-        <div className="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-3">
-          <div className="flex flex-col text-right">
-            <span className="text-xs font-semibold text-slate-300">Roadmap Completion</span>
-            <span className="text-sm font-bold text-emerald-400">
-              {completedCount} of {allItems.length} Tasks Done ({progressPercent}%)
+        <div className="flex items-center gap-3.5 rounded-xl border border-line-default bg-subtle/70 px-4 py-3 self-start sm:self-auto">
+          <div className="flex flex-col">
+            <span className="text-xs font-medium text-ink-muted">
+              Overall Progress
+            </span>
+            <span className="text-sm font-bold text-ink-primary">
+              {completedCount} of {allItems.length} Tasks ({progressPercent}%)
             </span>
           </div>
-          <div className="relative h-10 w-10">
-            <svg className="h-10 w-10 transform -rotate-90" viewBox="0 0 36 36">
+          <div className="relative flex h-12 w-12 shrink-0 items-center justify-center">
+            <svg className="h-12 w-12 -rotate-90" viewBox="0 0 36 36" aria-hidden="true">
               <path
-                className="text-slate-800"
-                strokeWidth="4"
+                className="text-line-default"
+                strokeWidth="3.5"
                 stroke="currentColor"
                 fill="none"
                 d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
               />
               <path
-                className="text-emerald-400 transition-all duration-500"
+                className="text-accent transition-all duration-300"
                 strokeDasharray={`${progressPercent}, 100`}
-                strokeWidth="4"
+                strokeWidth="3.5"
                 strokeLinecap="round"
                 stroke="currentColor"
                 fill="none"
                 d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
               />
             </svg>
+            <span className="absolute text-xs font-bold text-ink-primary">
+              {progressPercent}%
+            </span>
           </div>
+        </div>
+      </Card>
+
+      {/* 7 / 14 / 30-Day Segmented Control */}
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <Tabs
+          items={tabItems}
+          value={openSection}
+          onChange={setOpenSection}
+          ariaLabel="Roadmap sprint horizon"
+          variant="segmented"
+        />
+        <div className="flex items-center gap-2 text-xs text-ink-secondary">
+          <Badge variant={activeSection.badgeVariant}>
+            {activeSection.items.length} Modules
+          </Badge>
+          <span>{activeSection.subtitle}</span>
         </div>
       </div>
 
-      {/* Interactive Accordion Sections */}
-      <div className="space-y-4">
-        {sections.map((sec) => {
-          const isOpen = openSection === sec.key;
-          const sectionCompleted = sec.items.filter((i) => completedItemIds.has(i.id)).length;
+      {/* Timeline Task List */}
+      <Card className="p-5 sm:p-6">
+        <div className="mb-5 flex items-center justify-between border-b border-line-default pb-3">
+          <h3 className="text-base font-bold text-ink-primary sm:text-lg">
+            {activeSection.title}
+          </h3>
+          <span className="text-xs font-medium text-ink-muted">
+            {activeSection.items.filter((i) => completedItemIds.has(i.id)).length} /{" "}
+            {activeSection.items.length} completed
+          </span>
+        </div>
 
-          return (
-            <div
-              key={sec.key}
-              className={`glass-panel overflow-hidden rounded-2xl border-l-4 ${sec.accent} transition-all`}
-            >
-              {/* Accordion Trigger Bar */}
-              <button
-                type="button"
-                onClick={() => setOpenSection(isOpen ? ("" as any) : sec.key)}
-                className="flex w-full items-center justify-between p-5 text-left transition-colors hover:bg-slate-900/50"
+        <ol className="relative space-y-4 border-l-2 border-line-default pl-5 sm:pl-6">
+          {activeSection.items.map((item, idx) => {
+            const isDone = completedItemIds.has(item.id);
+
+            return (
+              <motion.li
+                key={item.id}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2, delay: idx * 0.04 }}
+                className="relative"
               >
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 border border-slate-800">
-                    <Calendar className="h-5 w-5 text-indigo-400" />
+                {/* Timeline node dot */}
+                <span
+                  aria-hidden="true"
+                  className={`absolute -left-[29px] sm:-left-[33px] top-5 flex h-4 w-4 items-center justify-center rounded-full border-2 ${
+                    isDone
+                      ? "border-success-fg bg-success-fg text-white"
+                      : "border-brand bg-surface"
+                  }`}
+                />
+
+                <div
+                  className={`flex flex-col gap-3 rounded-xl border p-4 transition-all duration-150 ${
+                    isDone
+                      ? "border-success-border bg-success-bg/60"
+                      : "border-line-default bg-surface hover:border-line-strong"
+                  }`}
+                >
+                  <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                    <div className="flex items-start gap-3">
+                      <button
+                        type="button"
+                        onClick={() => toggleItemCompletion(item.id, item.title)}
+                        aria-pressed={isDone}
+                        aria-label={
+                          isDone
+                            ? `Mark "${item.title}" as pending`
+                            : `Mark "${item.title}" as completed`
+                        }
+                        className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+                          isDone
+                            ? "border-success-fg bg-success-fg text-white"
+                            : "border-line-strong bg-surface hover:border-brand"
+                        }`}
+                      >
+                        {isDone && <Check className="h-3.5 w-3.5 stroke-[3]" aria-hidden="true" />}
+                      </button>
+
+                      <div>
+                        <h4
+                          className={`text-sm sm:text-base font-semibold ${
+                            isDone
+                              ? "line-through text-ink-muted"
+                              : "text-ink-primary"
+                          }`}
+                        >
+                          {item.title}
+                        </h4>
+                        <p className="mt-1 text-xs sm:text-sm leading-relaxed text-ink-secondary">
+                          {item.description}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg border border-line-default bg-subtle px-2.5 py-1 text-xs font-medium text-ink-secondary">
+                      <Clock className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+                      <span>~{item.estimatedHours} hrs</span>
+                    </div>
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-bold text-white sm:text-lg">{sec.title}</h3>
-                      <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${sec.badgeColor}`}>
-                        {sec.items.length} Modules
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-default pt-2.5 pl-8">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs font-medium text-ink-muted">
+                        Target Skills:
                       </span>
+                      {item.targetSkills.map((sk, idx2) => (
+                        <Badge key={idx2} variant="brand">
+                          {sk}
+                        </Badge>
+                      ))}
                     </div>
-                    <p className="text-xs text-slate-400">{sec.subtitle}</p>
+
+                    <Badge variant="neutral">
+                      {getResourceIcon(item.resourceType)}
+                      <span>{item.resourceType}</span>
+                    </Badge>
                   </div>
                 </div>
-
-                <div className="flex items-center gap-4">
-                  <span className="hidden text-xs text-slate-400 sm:inline">
-                    {sectionCompleted}/{sec.items.length} Completed
-                  </span>
-                  <div className={`flex h-8 w-8 items-center justify-center rounded-full bg-slate-900 text-slate-300 transition-transform ${isOpen ? "rotate-180" : ""}`}>
-                    <ChevronDown className="h-4 w-4" />
-                  </div>
-                </div>
-              </button>
-
-              {/* Accordion Content Panel */}
-              <AnimatePresence initial={false}>
-                {isOpen && (
-                  <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: "auto", opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.3 }}
-                  >
-                    <div className="border-t border-slate-800/80 p-5 space-y-3 bg-slate-950/40">
-                      {sec.items.map((item) => {
-                        const isDone = completedItemIds.has(item.id);
-
-                        return (
-                          <div
-                            key={item.id}
-                            className={`flex flex-col gap-3 rounded-xl border p-4 transition-all ${
-                              isDone
-                                ? "border-emerald-500/30 bg-emerald-500/5 opacity-80"
-                                : "border-slate-800 bg-slate-900/60 hover:border-indigo-500/30"
-                            }`}
-                          >
-                            <div className="flex items-start justify-between gap-3">
-                              <div className="flex items-start gap-3">
-                                <button
-                                  type="button"
-                                  onClick={() => toggleItemCompletion(item.id, item.title)}
-                                  className="mt-0.5 shrink-0 text-slate-400 hover:text-emerald-400 transition-colors"
-                                >
-                                  {isDone ? (
-                                    <CheckSquare className="h-5 w-5 text-emerald-400" />
-                                  ) : (
-                                    <Square className="h-5 w-5" />
-                                  )}
-                                </button>
-                                <div>
-                                  <h4
-                                    className={`font-semibold text-sm sm:text-base ${
-                                      isDone ? "line-through text-slate-400" : "text-slate-100"
-                                    }`}
-                                  >
-                                    {item.title}
-                                  </h4>
-                                  <p className="mt-1 text-xs leading-relaxed text-slate-300">
-                                    {item.description}
-                                  </p>
-                                </div>
-                              </div>
-
-                              <div className="flex shrink-0 items-center gap-1.5 text-xs text-slate-400 bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-800">
-                                <Clock className="h-3.5 w-3.5 text-indigo-400" />
-                                <span>~{item.estimatedHours} hrs</span>
-                              </div>
-                            </div>
-
-                            {/* Target Skill Pills & Resource type */}
-                            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/60 pl-8">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="text-[11px] font-medium text-slate-400">Target Skills:</span>
-                                {item.targetSkills.map((sk, idx) => (
-                                  <span
-                                    key={idx}
-                                    className="rounded-md bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 text-[11px] text-indigo-300 font-medium"
-                                  >
-                                    {sk}
-                                  </span>
-                                ))}
-                              </div>
-
-                              <div className="flex items-center gap-1.5 rounded-full bg-slate-900 border border-slate-800 px-2.5 py-0.5 text-[11px] font-medium text-slate-300">
-                                {getResourceIcon(item.resourceType)}
-                                <span>{item.resourceType}</span>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          );
-        })}
-      </div>
+              </motion.li>
+            );
+          })}
+        </ol>
+      </Card>
     </div>
   );
 };

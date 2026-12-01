@@ -1,20 +1,35 @@
 "use client";
 
-import React from "react";
-import { Sparkles, Cpu, Database, Award, ArrowUpRight } from "lucide-react";
-import {
-  SignInButton,
-  SignUpButton,
-  UserButton,
-  Show,
-} from "@clerk/nextjs";
+import React, { useEffect, useState } from "react";
+import { Sparkles, Cpu, Database, Sun, Moon, ArrowUpRight } from "lucide-react";
+import { SignInButton, SignUpButton, UserButton, Show } from "@clerk/nextjs";
+import { Button } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/Badge";
 
 interface HeaderProps {
   onLoadMockData: () => void;
   isMockMode?: boolean;
 }
 
-export const Header: React.FC<HeaderProps> = ({ onLoadMockData, isMockMode = false }) => {
+export const Header: React.FC<HeaderProps> = ({
+  onLoadMockData,
+  isMockMode = false,
+}) => {
+  const [isDark, setIsDark] = useState(false);
+
+  useEffect(() => {
+    setIsDark(document.documentElement.classList.contains("dark"));
+  }, []);
+
+  const toggleTheme = () => {
+    const nextIsDark = !isDark;
+    setIsDark(nextIsDark);
+    document.documentElement.classList.toggle("dark", nextIsDark);
+    try {
+      localStorage.setItem("theme", nextIsDark ? "dark" : "light");
+    } catch {}
+  };
+
   const triggerConfetti = async () => {
     try {
       const confetti = (await import("canvas-confetti")).default;
@@ -29,76 +44,88 @@ export const Header: React.FC<HeaderProps> = ({ onLoadMockData, isMockMode = fal
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-4 px-4 py-3.5 sm:flex-row sm:items-center sm:px-6">
+    <header className="sticky top-0 z-50 border-b border-line-default bg-glass backdrop-blur-md">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
         {/* Left Brand Identity */}
-        <div className="flex items-center gap-3">
-          <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-emerald-400 p-0.5 shadow-lg shadow-indigo-500/20">
-            <div className="flex h-full w-full items-center justify-center rounded-[10px] bg-slate-950">
-              <Cpu className="h-5 w-5 text-indigo-400" />
-            </div>
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-sm">
+            <Cpu className="h-5 w-5" aria-hidden="true" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="bg-gradient-to-r from-slate-100 via-indigo-200 to-emerald-300 bg-clip-text text-xl font-bold tracking-tight text-transparent sm:text-2xl">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="truncate text-base font-bold tracking-tight text-ink-primary sm:text-lg">
                 AI Career Copilot
               </h1>
-              <span className="inline-flex items-center gap-1 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-0.5 text-xs font-semibold text-indigo-300">
-                <Sparkles className="h-3 w-3 text-indigo-400" /> Student Edition
-              </span>
+              <Badge variant="brand" className="hidden xs:inline-flex sm:inline-flex">
+                <Sparkles className="h-3 w-3" aria-hidden="true" />
+                Student Edition
+              </Badge>
+              {isMockMode && (
+                <Badge variant="warning" title="Using demo/session fallback data">
+                  Demo Mode
+                </Badge>
+              )}
             </div>
-            <p className="text-xs text-slate-400">
-              AWS Amplify Ready &bull; Zero-Hallucination Gemini 1.5 Flash Career Engine
+            <p className="hidden truncate text-xs text-ink-muted sm:block">
+              Zero-Hallucination Gemini Career Engine &bull; AWS DynamoDB
             </p>
           </div>
         </div>
 
-        {/* Right Status Badges & Demo Mode Action & Auth */}
-        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-          {/* Hackathon Badge */}
-          <span className="hidden items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/60 px-2.5 py-1 text-xs font-medium text-slate-300 md:inline-flex">
-            <Award className="h-3.5 w-3.5 text-emerald-400" />
-            Bharat Builds 2026
-          </span>
-
-          {/* Gemini Engine Badge */}
-          <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/80 px-2.5 py-1 text-xs font-medium text-slate-300">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
-            </span>
-            <span className="hidden sm:inline">AI Engine:</span> Gemini 1.5 Flash
+        {/* Right Actions & Auth */}
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+          {/* Compact Status Pills on large screens */}
+          <div className="hidden items-center gap-2 xl:flex">
+            <Badge variant="neutral">
+              <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
+              Gemini AI
+            </Badge>
+            <Badge variant="neutral">
+              <Database className="h-3 w-3 text-brand" aria-hidden="true" />
+              AWS DynamoDB
+            </Badge>
           </div>
 
-          {/* AWS DynamoDB Badge */}
-          <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/80 px-2.5 py-1 text-xs font-medium text-slate-300">
-            <Database className="h-3.5 w-3.5 text-indigo-400" />
-            <span className="hidden sm:inline">Cloud Data:</span> AWS DynamoDB
-          </div>
-
-          {/* Load Mock Data Demo Button */}
-          <button
+          {/* Load Demo Data */}
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={triggerConfetti}
-            className="group relative inline-flex items-center gap-1.5 overflow-hidden rounded-lg bg-gradient-to-r from-indigo-600 via-indigo-500 to-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-white shadow-md shadow-indigo-500/25 transition-all hover:scale-105 hover:shadow-indigo-500/40 active:scale-95"
-            title="Instantly load pre-configured student candidate resume & JD for quick judging demo"
+            title="Instantly load pre-configured student candidate resume & JD for quick demo"
           >
-            <Sparkles className="h-3.5 w-3.5 transition-transform group-hover:rotate-12" />
-            <span>Load Demo Data</span>
-            <ArrowUpRight className="h-3 w-3 opacity-70 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-          </button>
+            <Sparkles className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+            <span>Load Demo</span>
+            <ArrowUpRight className="hidden h-3 w-3 text-ink-muted sm:inline" aria-hidden="true" />
+          </Button>
 
-          {/* Clerk Auth Buttons */}
-          <div className="flex items-center gap-2 pl-2 border-l border-slate-800">
+          {/* Theme Toggle */}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={toggleTheme}
+            aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            className="w-8 px-0 border border-line-default"
+          >
+            {isDark ? (
+              <Sun className="h-4 w-4 text-warning-fg" aria-hidden="true" />
+            ) : (
+              <Moon className="h-4 w-4 text-ink-secondary" aria-hidden="true" />
+            )}
+          </Button>
+
+          {/* Clerk Auth */}
+          <div className="flex items-center gap-2 border-l border-line-default pl-2">
             <Show when="signed-out">
               <SignInButton mode="modal">
-                <button className="rounded-lg border border-indigo-500/40 bg-indigo-500/10 px-3 py-1.5 text-xs font-semibold text-indigo-300 transition-all hover:bg-indigo-500/20 hover:text-white cursor-pointer">
+                <Button variant="secondary" size="sm">
                   Sign In
-                </button>
+                </Button>
               </SignInButton>
               <SignUpButton mode="modal">
-                <button className="rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-md shadow-indigo-600/30 transition-all hover:bg-indigo-500 cursor-pointer">
+                <Button variant="primary" size="sm">
                   Sign Up
-                </button>
+                </Button>
               </SignUpButton>
             </Show>
 
@@ -106,7 +133,7 @@ export const Header: React.FC<HeaderProps> = ({ onLoadMockData, isMockMode = fal
               <UserButton
                 appearance={{
                   elements: {
-                    avatarBox: "w-8 h-8 rounded-lg ring-2 ring-indigo-500/40",
+                    avatarBox: "w-8 h-8 rounded-lg ring-2 ring-brand/30",
                   },
                 }}
               />
@@ -117,4 +144,3 @@ export const Header: React.FC<HeaderProps> = ({ onLoadMockData, isMockMode = fal
     </header>
   );
 };
-

@@ -72,7 +72,7 @@ async function ensureTableExists(docClient: DynamoDBDocumentClient): Promise<voi
     isTableInitialized = true;
   } catch (error: any) {
     if (error.name === "ResourceNotFoundException") {
-      console.log(`🔨 DynamoDB table "${TABLE_NAME}" not found. Creating table on AWS...`);
+      console.log(`DynamoDB table "${TABLE_NAME}" not found. Creating table on AWS...`);
       try {
         await rawClient.send(
           new CreateTableCommand({
@@ -174,10 +174,10 @@ export async function createApplication(
       Item: newApp,
     });
     await docClient.send(command);
-    console.log(`✅ Application ${newApp.id} persisted to AWS DynamoDB for user ${userId}`);
+    console.log(`Application ${newApp.id} persisted to AWS DynamoDB for user ${userId}`);
     return { application: newApp, isMock: false };
   } catch (error: any) {
-    console.error("❌ AWS DynamoDB Put Item Error:", error);
+    console.error("AWS DynamoDB Put Item Error:", error);
     throw new Error(`AWS DynamoDB Error: ${error.message || "Failed to save application to AWS DynamoDB"}`);
   }
 }
@@ -250,7 +250,7 @@ export async function deleteApplication(id: string, userId: string): Promise<{ s
     if (error.name === "ConditionalCheckFailedException") {
       throw new Error("Forbidden: You do not own this application.");
     }
-    console.error("❌ AWS DynamoDB Delete Error:", error);
+    console.error("AWS DynamoDB Delete Error:", error);
     throw new Error(`AWS DynamoDB Error: ${error.message}`);
   }
 }
