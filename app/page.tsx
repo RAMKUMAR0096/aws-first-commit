@@ -16,6 +16,20 @@ import {
 import { Target, Map, MessageSquareCode, Database, Code2 } from "lucide-react";
 import { useAuth } from "@clerk/nextjs";
 
+async function parseJsonResponse(res: Response) {
+  const text = await res.text();
+  if (!text) {
+    throw new Error(
+      `Server returned an empty response (HTTP ${res.status}). The request may have timed out—please try again.`
+    );
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error(`Invalid server response (HTTP ${res.status}). Please try again.`);
+  }
+}
+
 export default function Home() {
   const { isSignedIn } = useAuth();
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
@@ -40,7 +54,7 @@ export default function Home() {
           setApplications([]);
           return;
         }
-        const json = await res.json();
+        const json = await parseJsonResponse(res);
         if (json.success && json.data) {
           setApplications(json.data);
           setIsMockMode(json.isMock);
@@ -78,7 +92,7 @@ export default function Home() {
         });
       }
 
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       if (json.success && json.data) {
         setAnalysis(json.data);
         setIsMockMode(json.isMock);
@@ -130,7 +144,7 @@ export default function Home() {
         return;
       }
 
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
 
       if (json.success && json.data) {
         setApplications((prev) => [json.data, ...prev]);
@@ -160,7 +174,7 @@ export default function Home() {
         return;
       }
 
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
 
       if (json.success) {
         toast.success(`Updated status to ${newStatus}`);
@@ -188,7 +202,7 @@ export default function Home() {
         return;
       }
 
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       if (json.success) {
         toast.info("Application deleted");
       } else {

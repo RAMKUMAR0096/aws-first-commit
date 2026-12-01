@@ -163,45 +163,35 @@ ${jobDescriptionText}
     ],
   };
 
-  const CANDIDATE_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest", "gemini-2.5-pro"];
+  const CANDIDATE_MODELS = ["gemini-3.1-flash-lite", "gemini-3.8-flash", "gemini-flash-latest"];
   let lastError: any = null;
 
   for (const modelName of CANDIDATE_MODELS) {
-    for (let attempt = 1; attempt <= 2; attempt++) {
-      try {
-        console.log(`Requesting Gemini API with model '${modelName}' (attempt ${attempt})...`);
-        const response = await ai.models.generateContent({
-          model: modelName,
-          contents: prompt,
-          config: {
-            responseMimeType: "application/json",
-            responseSchema: responseSchema,
-          },
-        });
+    try {
+      console.log(`Requesting Gemini API with model '${modelName}'...`);
+      const response = await ai.models.generateContent({
+        model: modelName,
+        contents: prompt,
+        config: {
+          responseMimeType: "application/json",
+          responseSchema: responseSchema,
+        },
+      });
 
-        if (response.text) {
-          const parsedData = JSON.parse(response.text) as AnalysisResult;
-          console.log(`✅ Gemini API analysis completed successfully with ${modelName}`);
-          console.log(`📊 Calculated Match Score: ${parsedData.matchScore}% | Matched: ${parsedData.matchedSkills?.length || 0} | Missing: ${parsedData.missingSkills?.length || 0}`);
-          return parsedData;
-        }
-      } catch (error: any) {
-        lastError = error;
-        const status = error?.status || error?.code || "";
-        const msg = error?.message || String(error);
-        console.warn(`⚠️ Model '${modelName}' attempt ${attempt} failed [Status ${status}]: ${msg}`);
-
-        const isTransient = status === 503 || status === 429 || msg.includes("503") || msg.includes("high demand") || msg.includes("UNAVAILABLE");
-        if (isTransient && attempt < 2) {
-          console.log(`⏳ High demand / rate limit encountered. Waiting 1.5s before retry...`);
-          await new Promise((res) => setTimeout(res, 1500));
-        } else if (!isTransient) {
-          break;
-        }
+      if (response.text) {
+        const parsedData = JSON.parse(response.text) as AnalysisResult;
+        console.log(`Gemini API analysis completed successfully with ${modelName}`);
+        console.log(`Calculated Match Score: ${parsedData.matchScore}% | Matched: ${parsedData.matchedSkills?.length || 0} | Missing: ${parsedData.missingSkills?.length || 0}`);
+        return parsedData;
       }
+    } catch (error: any) {
+      lastError = error;
+      const status = error?.status || error?.code || "";
+      const msg = error?.message || String(error);
+      console.warn(`Model '${modelName}' failed [Status ${status}]: ${msg}`);
     }
   }
 
-  console.error("❌ All Gemini API model attempts failed:", lastError);
+  console.error("All Gemini API model attempts failed:", lastError);
   throw new Error(`Gemini AI Service Error: ${lastError?.message || "Failed to analyze resume with Gemini API."}`);
 }
